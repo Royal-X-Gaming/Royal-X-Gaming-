@@ -136,21 +136,24 @@
 
   /* ================= SAAP SEEDHI ================= */
   var scv = document.getElementById('scv'), sctx = scv.getContext('2d');
-  var SW = 0, SC = 0;
+  var SW = 0, SC = 0, SOFF = 0, STAB = 0;
   var SNAKES = {16:6, 47:26, 49:11, 56:53, 62:19, 64:60, 87:24, 93:73, 95:75, 98:78};
   var LADDERS = {1:38, 4:14, 9:31, 21:42, 28:84, 36:44, 51:67, 71:91, 80:100};
 
   var sPos = [0, 0, 0, 0];
+  var sDiceFace = [null, null, null, null];
   var sTurn = 0, sRunning = false, sRolled = false;
 
   function sSize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var maxW = Math.min(window.innerWidth - 20, 460);
     var maxH = window.innerHeight - 190;
-    SC = Math.floor(Math.min(maxW / 10, maxH / 10));
-    SW = SC * 10;
-    scv.width = SW * dpr; scv.height = SW * dpr;
-    scv.style.width = SW + 'px'; scv.style.height = SW + 'px';
+    SC = Math.floor(Math.min(maxW / 16, maxH / 10));
+    STAB = SC * 3;
+    SOFF = STAB;
+    SW = SC * 10 + STAB * 2;
+    scv.width = SW * dpr; scv.height = (SC * 10) * dpr;
+    scv.style.width = SW + 'px'; scv.style.height = (SC * 10) + 'px';
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
@@ -168,18 +171,20 @@
   }
 
   function drawSnakeBoard() {
-    sctx.fillStyle = '#f7f3e6';
-    sctx.fillRect(0, 0, SW, SW);
+    sctx.fillStyle = '#5c1f24';
+    sctx.fillRect(0, 0, SW, SC * 10);
+    sctx.save();
+    sctx.translate(SOFF, 0);
 
     for (var n = 1; n <= 100; n++) {
       var p = cellOf(n);
-      sctx.fillStyle = (p.r + p.c) % 2 === 0 ? '#ffffff' : '#efe9d6';
+      sctx.fillStyle = (p.r + p.c) % 2 === 0 ? '#f6dfe2' : '#efc9ce';
       sctx.fillRect(p.c * SC, p.r * SC, SC, SC);
       sctx.strokeStyle = '#d8d0b8';
       sctx.lineWidth = 1;
       sctx.strokeRect(p.c * SC, p.r * SC, SC, SC);
 
-      sctx.fillStyle = '#8a8168';
+      sctx.fillStyle = '#6b2b30';
       sctx.font = Math.round(SC * 0.26) + 'px sans-serif';
       sctx.textAlign = 'left';
       sctx.textBaseline = 'top';
@@ -189,10 +194,10 @@
     // seedhiyan
     Object.keys(LADDERS).forEach(function (k) {
       var a = cellCenter(+k), b = cellCenter(LADDERS[k]);
-      sctx.strokeStyle = '#8b6b3d';
+      sctx.strokeStyle = '#7fc8e8';
       sctx.lineWidth = Math.max(2, SC * 0.08);
       sctx.beginPath(); sctx.moveTo(a.x, a.y); sctx.lineTo(b.x, b.y); sctx.stroke();
-      sctx.strokeStyle = '#b98f52';
+      sctx.strokeStyle = '#a9dcf2';
       sctx.lineWidth = Math.max(1, SC * 0.04);
       sctx.beginPath(); sctx.moveTo(a.x - SC*0.12, a.y); sctx.lineTo(b.x - SC*0.12, b.y); sctx.stroke();
     });
@@ -200,7 +205,7 @@
     // saap
     Object.keys(SNAKES).forEach(function (k) {
       var a = cellCenter(+k), b = cellCenter(SNAKES[k]);
-      sctx.strokeStyle = '#2a9d8f';
+      sctx.strokeStyle = '#2f7d3a';
       sctx.lineWidth = Math.max(2, SC * 0.10);
       sctx.lineCap = 'round';
       sctx.beginPath();
@@ -208,20 +213,59 @@
       var mx = (a.x + b.x) / 2 + SC * 0.6, my = (a.y + b.y) / 2;
       sctx.quadraticCurveTo(mx, my, b.x, b.y);
       sctx.stroke();
-      sctx.fillStyle = '#1f7a70';
+      sctx.fillStyle = '#1f5c2a';
       sctx.beginPath(); sctx.arc(a.x, a.y, SC * 0.11, 0, Math.PI * 2); sctx.fill();
     });
 
     // gotiyan
     for (var pl = 0; pl < players; pl++) {
       var pos = sPos[pl];
-      var cc = pos === 0 ? { x: SC * 0.5 + pl * SC * 0.35, y: SW - SC * 0.5 } : cellCenter(pos);
+      var cc = pos === 0 ? { x: SC * 0.5 + pl * SC * 0.35, y: SC * 9.5 } : cellCenter(pos);
       var off = pl * SC * 0.16;
       sctx.beginPath();
       sctx.arc(cc.x + off, cc.y + off, SC * 0.20, 0, Math.PI * 2);
       sctx.fillStyle = COLORS[pl]; sctx.fill();
       sctx.strokeStyle = 'rgba(0,0,0,.4)'; sctx.lineWidth = 1.5; sctx.stroke();
     }
+
+    sctx.restore();
+
+    var TB = [
+      { x: 0, y: SC * 7.6 },
+      { x: 0, y: SC * 0.8 },
+      { x: SOFF + SC * 10 + SC * 0.15, y: SC * 0.8 },
+      { x: SOFF + SC * 10 + SC * 0.15, y: SC * 7.6 }
+    ];
+    TB.forEach(function (t, pi) {
+      if (pi >= players) return;
+      var tw = STAB - SC * 0.25, th = SC * 1.4, tx = t.x, ty = t.y;
+
+      sctx.fillStyle = 'rgba(255,255,255,.12)';
+      sctx.beginPath();
+      if (sctx.roundRect) sctx.roundRect(tx, ty, tw, th, th * 0.28); else sctx.rect(tx, ty, tw, th);
+      sctx.fill();
+
+      var px = tx + th * 0.5, py = ty + th * 0.5;
+      sctx.beginPath(); sctx.arc(px, py, th * 0.28, 0, Math.PI * 2);
+      sctx.fillStyle = COLORS[pi]; sctx.fill();
+      sctx.beginPath(); sctx.arc(px, py, th * 0.12, 0, Math.PI * 2);
+      sctx.fillStyle = '#fff'; sctx.fill();
+
+      var dw = th * 0.70, dx2 = tx + tw - dw - th * 0.16, dy2 = ty + (th - dw) / 2;
+      sctx.fillStyle = '#fff';
+      sctx.beginPath();
+      if (sctx.roundRect) sctx.roundRect(dx2, dy2, dw, dw, dw * 0.22); else sctx.rect(dx2, dy2, dw, dw);
+      sctx.fill();
+      sctx.strokeStyle = 'rgba(0,0,0,.3)'; sctx.lineWidth = 1.4; sctx.stroke();
+      sctx.fillStyle = '#1b1b26';
+      sctx.font = 'bold ' + Math.round(dw * 0.6) + 'px sans-serif';
+      sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+      sctx.fillText(sDiceFace[pi] ? String(sDiceFace[pi]) : '?', dx2 + dw/2, dy2 + dw/2 + 1);
+
+      sctx.fillStyle = '#e8dfe6';
+      sctx.font = 'bold ' + Math.round(th * 0.24) + 'px sans-serif';
+      sctx.fillText('P' + (pi + 1), tx + tw/2, ty + th + th * 0.3);
+    });
 
     document.getElementById('sWho').textContent = NAMES[sTurn] + ' KI BAARI';
     document.getElementById('sWho').style.color = COLORS[sTurn];
@@ -233,6 +277,7 @@
     document.getElementById('snakeScreen').style.display = 'flex';
     NAMES = ['LAAL', 'HARA', 'PEELA', 'NEELA'];
     sPos = [0, 0, 0, 0];
+    sDiceFace = [null, null, null, null];
     sTurn = 0; sRunning = true; sRolled = false;
     document.getElementById('sMsg').textContent = 'Dice dabaiye';
     sSize();
@@ -244,6 +289,7 @@
     sRolled = true;
     var d = 1 + Math.floor(Math.random() * 6);
     document.getElementById('sDice').textContent = d;
+    sDiceFace[sTurn] = d;
     document.getElementById('sMsg').textContent = NAMES[sTurn] + ' ne ' + d + ' phenka';
 
     setTimeout(function () {
