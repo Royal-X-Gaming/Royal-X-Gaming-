@@ -52,7 +52,7 @@
   var N = 15, CELL = 24, PAD = 0, W = 0;
 
   var COLORS = ['#e63946', '#2a9d8f', '#e9c46a', '#3a86ff'];
-  var NAMES = ['AAP', 'HARA', 'PEELA', 'NEELA'];
+  var NAMES = ['LAAL', 'HARA', 'PEELA', 'NEELA'];
 
   // 52 ghar ka raasta (clockwise)
   var PATH = [];
@@ -254,7 +254,7 @@
     var done = tokens.filter(function (x) { return x.p === t.p && x.pos >= 57; }).length;
     if (done === 4) {
       gameOver = true;
-      document.getElementById('winTitle').textContent = (t.p === 0 ? 'Aap jeet gaye!' : NAMES[t.p] + ' jeet gaya');
+      document.getElementById('winTitle').textContent = NAMES[t.p] + ' JEET GAYA!';
       document.getElementById('winBox').classList.add('on');
       return;
     }
@@ -266,13 +266,11 @@
     dice = 0; rolled = false;
     turn = (turn + 1) % 4;
     draw();
-    if (turn !== 0) setTimeout(aiTurn, 550);
-    else say('Aapki baari - dice dabaiye');
+    say(NAMES[turn] + ' ki baari - dice dabaiye');
   }
 
   function rollDice() {
     if (gameOver || rolled || busy) return;
-    if (turn !== 0) return;
     busy = true;
     var d = document.getElementById('dice');
     d.classList.add('roll');
@@ -307,44 +305,29 @@
       setTimeout(function () { if (!gameOver) nextTurn(); }, 700);
       return;
     }
-    if (turn === 0) {
-      if (mv.length === 1) {
-        setTimeout(function () { moveToken(mv[0], dice); }, 250);
-      } else {
-        say('Goti chuniye');
-        highlight = true;
-      }
+    if (mv.length === 1) {
+      setTimeout(function () { moveToken(mv[0], dice); }, 250);
     } else {
-      // AI: pehle kaatne wali, warna aage badhne wali
-      var pick = mv[0];
-      mv.forEach(function (t) {
-        if (t.pos > -1 && t.pos + dice < 52) {
-          var ci = (START[t.p] + t.pos + dice) % 52;
-          tokens.forEach(function (o) {
-            if (o.p !== t.p && o.pos >= 0 && o.pos < 52 && (START[o.p] + o.pos) % 52 === ci) pick = t;
-          });
-        }
-      });
-      setTimeout(function () { moveToken(pick, dice); }, 350);
+      say(NAMES[turn] + ': apni goti par tap kariye');
     }
   }
 
   var highlight = false;
 
   cv.addEventListener('click', function (e) {
-    if (gameOver || !rolled || turn !== 0) return;
+    if (gameOver || !rolled) return;
     var r = cv.getBoundingClientRect();
     var x = (e.clientX - r.left) * (W / r.width);
     var y = (e.clientY - r.top) * (W / r.height);
 
     var best = null, bd = 1e9;
-    movesFor(0, dice).forEach(function (t) {
+    movesFor(turn, dice).forEach(function (t) {
       var xy = tokenXY(t);
       var d = Math.hypot(xy.x - x, xy.y - y);
       if (d < CELL * 0.7 && d < bd) { best = t; bd = d; }
     });
     if (best) moveToken(best, dice);
-    else say('Apni goti par tap kariye');
+    else say(NAMES[turn] + ': apni goti par tap kariye');
   });
 
   document.getElementById('dice').addEventListener('click', rollDice);
