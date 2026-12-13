@@ -64,7 +64,7 @@
 
   <div class="bar">
     <div class="msg" id="msg">Dice dabaiye</div>
-    <div class="dice" id="dice">🎲</div>
+    <div class="dice" id="dice">?</div>
   </div>
 </div>
 
@@ -76,7 +76,7 @@
   <canvas id="scv"></canvas>
   <div class="bar" style="width:100%">
     <div class="msg" id="sMsg">Dice dabaiye</div>
-    <div class="dice" id="sDice">🎲</div>
+    <div class="dice" id="sDice">?</div>
   </div>
 </div>
 
@@ -93,7 +93,7 @@
   var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   var N = 15, CELL = 24, PAD = 0, W = 0;
 
-  var COLORS = ['#e63946', '#2a9d8f', '#e9c46a', '#3a86ff'];
+  var COLORS = ['#e53935', '#43a047', '#fdd835', '#2196f3'];
   var NAMES = ['LAAL', 'HARA', 'PEELA', 'NEELA'];  // mode ke hisaab se badalta hai
 
   // 52 ghar ka raasta (clockwise)
@@ -121,12 +121,11 @@
     [[7,1],[7,2],[7,3],[7,4],[7,5]],
     [[13,7],[12,7],[11,7],[10,7],[9,7]]
   ];
-  var YARD = [
-    [[2,11],[3,11],[2,12],[3,12]],
-    [[2,2],[3,2],[2,3],[3,3]],
-    [[11,2],[12,2],[11,3],[12,3]],
-    [[11,11],[12,11],[11,12],[12,12]]
-  ];
+  var YARDS = [[0,9,9,15],[9,9,15,15],[0,0,9,9],[9,0,15,9]];
+  var YARD = YARDS.map(function (y) {
+    var x0 = y[0] + 2, yy0 = y[1] + 2;
+    return [[x0, yy0], [x0+1, yy0], [x0, yy0+1], [x0+1, yy0+1]];
+  });
   var SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 
   var mode = 'pass';
@@ -345,19 +344,15 @@
     ctx.fillRect(0, 0, W, W);
 
     // chaar ghar (kone)
-    var yards = [[0,9,9,15],[0,0,9,9],[9,0,15,9],[9,9,15,15]];
+    var yards = YARDS;
     for (var p = 0; p < 4; p++) {
       var y = yards[p];
       ctx.fillStyle = COLORS[p];
-      ctx.globalAlpha = 0.18;
       ctx.fillRect(y[0]*CELL, y[1]*CELL, (y[2]-y[0])*CELL, (y[3]-y[1])*CELL);
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = COLORS[p]; ctx.lineWidth = 2;
-      ctx.strokeRect(y[0]*CELL, y[1]*CELL, (y[2]-y[0])*CELL, (y[3]-y[1])*CELL);
 
       // andar ka safed ghar
       ctx.fillStyle = '#fff';
-      ctx.fillRect((y[0]+1.5)*CELL, (y[1]+1.5)*CELL, 6*CELL, 6*CELL);
+      ctx.fillRect((y[0]+1)*CELL, (y[1]+1)*CELL, 7*CELL, 7*CELL);
     }
 
     // raasta ke khaane
@@ -369,8 +364,12 @@
       ctx.fillRect(c[0]*CELL, c[1]*CELL, CELL, CELL);
       ctx.strokeRect(c[0]*CELL, c[1]*CELL, CELL, CELL);
       if (safe) {
-        ctx.fillStyle = '#bdb49b';
-        ctx.beginPath(); ctx.arc(cellXY(c[0],c[1]).x, cellXY(c[0],c[1]).y, CELL*0.16, 0, Math.PI*2); ctx.fill();
+        var sc2 = cellXY(c[0], c[1]);
+        ctx.fillStyle = '#9aa0a6';
+        ctx.font = Math.round(CELL * 0.55) + 'px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('☆', sc2.x, sc2.y + 1);
       }
     });
 
@@ -412,14 +411,28 @@
     tokens.forEach(function (t) {
       if (t.pos >= 57) return;
       var xy = tokenXY(t);
-      var r = CELL * 0.34;
-      ctx.beginPath(); ctx.arc(xy.x, xy.y + 1.5, r, 0, Math.PI*2);
-      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill();
-      ctx.beginPath(); ctx.arc(xy.x, xy.y, r, 0, Math.PI*2);
+      var r = CELL * 0.36;
+
+      // parchhai
+      ctx.beginPath(); ctx.ellipse(xy.x, xy.y + r*0.95, r*0.8, r*0.3, 0, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fill();
+
+      // pin ka nicha hissa
+      ctx.beginPath();
+      ctx.moveTo(xy.x - r*0.62, xy.y);
+      ctx.quadraticCurveTo(xy.x, xy.y + r*1.7, xy.x + r*0.62, xy.y);
+      ctx.closePath();
       ctx.fillStyle = COLORS[t.p]; ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.beginPath(); ctx.arc(xy.x - r*0.3, xy.y - r*0.3, r*0.28, 0, Math.PI*2);
-      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // pin ka gol sir
+      ctx.beginPath(); ctx.arc(xy.x, xy.y - r*0.18, r*0.72, 0, Math.PI*2);
+      ctx.fillStyle = COLORS[t.p]; ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      // andar safed gol
+      ctx.beginPath(); ctx.arc(xy.x, xy.y - r*0.18, r*0.34, 0, Math.PI*2);
+      ctx.fillStyle = '#fff'; ctx.fill();
     });
 
     // baari ka nishaan
