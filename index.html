@@ -291,6 +291,15 @@
     }, 70);
   }
 
+  function aiTurn() {
+    if (gameOver || turn === 0) return;
+    dice = 1 + Math.floor(Math.random() * 6);
+    document.getElementById('dice').textContent = dice;
+    rolled = true;
+    say(NAMES[turn] + ' ne ' + dice + ' phenka');
+    setTimeout(afterRoll, 450);
+  }
+
   function afterRoll() {
     var mv = movesFor(turn, dice);
     if (!mv.length) {
