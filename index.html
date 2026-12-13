@@ -443,50 +443,6 @@
 
     ctx.restore();
 
-    // board ke bagal - khiladi tabs (photo jaisa)
-    var TB = [
-      { x: 0, y: CELL * 12.2 },                 // player 1 - neeche baaye
-      { x: 0, y: CELL * 0.6 },                  // player 2 - upar baaye
-      { x: OFF + CELL * N + CELL * 0.15, y: CELL * 0.6 },   // player 3 - upar daaye
-      { x: OFF + CELL * N + CELL * 0.15, y: CELL * 12.2 }   // player 4 - neeche daaye
-    ];
-    TB.forEach(function (t, pi) {
-      if (pi >= players) return;
-      var tw = TABW - CELL * 0.25, th = CELL * 1.5;
-      var tx = t.x, ty = t.y;
-
-      ctx.fillStyle = 'rgba(255,255,255,.10)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(tx, ty, tw, th, th * 0.28); else ctx.rect(tx, ty, tw, th);
-      ctx.fill();
-
-      // pin
-      var px = tx + th * 0.55, py = ty + th * 0.55;
-      ctx.beginPath(); ctx.arc(px, py, th * 0.30, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS[pi]; ctx.fill();
-      ctx.beginPath(); ctx.arc(px, py, th * 0.13, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff'; ctx.fill();
-
-      // dice dabba
-      var dw = th * 0.72, dx2 = tx + tw - dw - th * 0.18, dy2 = ty + (th - dw) / 2;
-      ctx.fillStyle = '#fff';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(dx2, dy2, dw, dw, dw * 0.22); else ctx.rect(dx2, dy2, dw, dw);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.fillStyle = '#1b1b26';
-      ctx.font = 'bold ' + Math.round(dw * 0.6) + 'px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(diceFace[pi] ? String(diceFace[pi]) : '?', dx2 + dw/2, dy2 + dw/2 + 1);
-
-      // naam
-      ctx.fillStyle = '#cfc7ea';
-      ctx.font = 'bold ' + Math.round(th * 0.26) + 'px sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold ' + Math.round(th * 0.22) + 'px sans-serif';
-      ctx.fillText(NAMES[pi], tx + tw/2, ty + th + th * 0.30);
-    });
-
     // baari ka nishaan
     document.getElementById('who').textContent = NAMES[turn] + ' KI BAARI';
     document.getElementById('who').style.color = COLORS[turn];
