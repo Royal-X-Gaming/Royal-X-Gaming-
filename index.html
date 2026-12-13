@@ -2,8 +2,349 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title></title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>Ludo</title>
+<meta name="theme-color" content="#12121c" />
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+  html,body{height:100%;margin:0;background:#12121c;overflow:hidden;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#fff}
+  #app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px}
+  canvas{display:block;background:#f4f1e8;border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+  .bar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:4px 6px}
+  .who{font-weight:900;font-size:14px}
+  .dice{width:74px;height:74px;border-radius:16px;background:#fff;color:#1b1b26;font-size:34px;font-weight:900;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .dice.roll{animation:sh .35s ease}
+  @keyframes sh{0%{transform:rotate(0)}50%{transform:rotate(18deg) scale(1.08)}100%{transform:rotate(0)}}
+  .msg{font-size:12.5px;color:#b9b6d6;text-align:center;min-height:18px}
+  .reset{padding:10px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#fff;font-weight:900;font-size:12px}
+  .win{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,8,16,.92);z-index:9}
+  .win.on{display:grid}
+  .win .box{background:#1b1b2a;border-radius:20px;padding:26px 30px;text-align:center}
+  .win h2{margin:0 0 8px;color:#ffc53d}
+  .win button{margin-top:12px;padding:14px 28px;border-radius:14px;border:0;font-weight:900;background:#ffc53d;color:#241a08}
+</style>
 </head>
-<body style="background:#0b0b0f"></body>
+<body>
+<div id="app">
+  <div class="bar">
+    <div class="who" id="who">AAPKI BAARI</div>
+    <button class="reset" id="reset">NAYA KHEL</button>
+  </div>
+
+  <canvas id="cv"></canvas>
+
+  <div class="bar">
+    <div class="msg" id="msg">Dice dabaiye</div>
+    <div class="dice" id="dice">🎲</div>
+  </div>
+</div>
+
+<div class="win" id="winBox">
+  <div class="box">
+    <h2 id="winTitle">Aap jeet gaye!</h2>
+    <button id="winBtn">DOBARA</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var N = 15, CELL = 24, PAD = 0, W = 0;
+
+  var COLORS = ['#e63946', '#2a9d8f', '#e9c46a', '#3a86ff'];
+  var NAMES = ['AAP', 'HARA', 'PEELA', 'NEELA'];
+
+  // 52 ghar ka raasta (clockwise)
+  var PATH = [];
+  (function () {
+    var i;
+    for (i = 13; i >= 9; i--) PATH.push([6, i]);      // 5
+    for (i = 5; i >= 0; i--) PATH.push([i, 8]);       // 6
+    PATH.push([0, 7]); PATH.push([0, 6]);             // 2
+    for (i = 1; i <= 5; i++) PATH.push([i, 6]);       // 5
+    for (i = 5; i >= 0; i--) PATH.push([6, i]);       // 6
+    PATH.push([7, 0]); PATH.push([8, 0]);             // 2
+    for (i = 1; i <= 5; i++) PATH.push([8, i]);       // 5
+    for (i = 9; i <= 14; i++) PATH.push([i, 6]);      // 6
+    PATH.push([14, 7]); PATH.push([14, 8]);           // 2
+    for (i = 13; i >= 9; i--) PATH.push([i, 8]);      // 5
+    for (i = 9; i <= 14; i++) PATH.push([8, i]);      // 6
+    PATH.push([7, 14]); PATH.push([6, 14]);           // 2
+  })();
+
+  var START = [0, 13, 26, 39];
+  var HOME = [
+    [[7,13],[7,12],[7,11],[7,10],[7,9]],
+    [[1,7],[2,7],[3,7],[4,7],[5,7]],
+    [[7,1],[7,2],[7,3],[7,4],[7,5]],
+    [[13,7],[12,7],[11,7],[10,7],[9,7]]
+  ];
+  var YARD = [
+    [[2,11],[3,11],[2,12],[3,12]],
+    [[2,2],[3,2],[2,3],[3,3]],
+    [[11,2],[12,2],[11,3],[12,3]],
+    [[11,11],[12,11],[11,12],[12,12]]
+  ];
+  var SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
+
+  var tokens = [];   // {p, i, pos}
+  var turn = 0, dice = 0, rolled = false, busy = false, gameOver = false;
+
+  function newGame() {
+    tokens = [];
+    for (var p = 0; p < 4; p++)
+      for (var i = 0; i < 4; i++)
+        tokens.push({ p: p, i: i, pos: -1 });
+    turn = 0; dice = 0; rolled = false; busy = false; gameOver = false;
+    document.getElementById('winBox').classList.remove('on');
+    say('Dice dabaiye');
+    draw();
+  }
+
+  function say(t) { document.getElementById('msg').textContent = t; }
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var maxW = Math.min(window.innerWidth - 20, 460);
+    var maxH = window.innerHeight - 190;
+    CELL = Math.floor(Math.min(maxW / N, maxH / N));
+    W = CELL * N;
+    cv.width = W * dpr; cv.height = W * dpr;
+    cv.style.width = W + 'px'; cv.style.height = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  window.addEventListener('resize', resize);
+
+  function cellXY(c, r) { return { x: c * CELL + CELL/2, y: r * CELL + CELL/2 }; }
+
+  function tokenXY(t) {
+    if (t.pos === -1) {
+      var y = YARD[t.p][t.i];
+      return cellXY(y[0], y[1]);
+    }
+    if (t.pos >= 52) {
+      var idx = t.pos - 52;
+      if (idx >= 5) return cellXY(7, 7); // ghar ke andar
+      var hc = HOME[t.p][idx];
+      return cellXY(hc[0], hc[1]);
+    }
+    var pc = PATH[(START[t.p] + t.pos) % 52];
+    return cellXY(pc[0], pc[1]);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, W);
+    ctx.fillStyle = '#f4f1e8';
+    ctx.fillRect(0, 0, W, W);
+
+    // chaar ghar (kone)
+    var yards = [[0,9,9,15],[0,0,9,9],[9,0,15,9],[9,9,15,15]];
+    for (var p = 0; p < 4; p++) {
+      var y = yards[p];
+      ctx.fillStyle = COLORS[p];
+      ctx.globalAlpha = 0.18;
+      ctx.fillRect(y[0]*CELL, y[1]*CELL, (y[2]-y[0])*CELL, (y[3]-y[1])*CELL);
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = COLORS[p]; ctx.lineWidth = 2;
+      ctx.strokeRect(y[0]*CELL, y[1]*CELL, (y[2]-y[0])*CELL, (y[3]-y[1])*CELL);
+
+      // andar ka safed ghar
+      ctx.fillStyle = '#fff';
+      ctx.fillRect((y[0]+1.5)*CELL, (y[1]+1.5)*CELL, 6*CELL, 6*CELL);
+    }
+
+    // raasta ke khaane
+    PATH.forEach(function (c, i) {
+      var safe = SAFE.indexOf(i) !== -1;
+      ctx.fillStyle = safe ? '#e8e2cf' : '#fffdf7';
+      ctx.strokeStyle = '#c9c2ad';
+      ctx.lineWidth = 1;
+      ctx.fillRect(c[0]*CELL, c[1]*CELL, CELL, CELL);
+      ctx.strokeRect(c[0]*CELL, c[1]*CELL, CELL, CELL);
+      if (safe) {
+        ctx.fillStyle = '#bdb49b';
+        ctx.beginPath(); ctx.arc(cellXY(c[0],c[1]).x, cellXY(c[0],c[1]).y, CELL*0.16, 0, Math.PI*2); ctx.fill();
+      }
+    });
+
+    // ghar ke khane (rangin)
+    for (var p2 = 0; p2 < 4; p2++) {
+      HOME[p2].forEach(function (c) {
+        ctx.fillStyle = COLORS[p2];
+        ctx.globalAlpha = 0.55;
+        ctx.fillRect(c[0]*CELL, c[1]*CELL, CELL, CELL);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#c9c2ad';
+        ctx.strokeRect(c[0]*CELL, c[1]*CELL, CELL, CELL);
+      });
+    }
+
+    // beech ka ghar - chaar tirange
+    var cx0 = 6*CELL, cy0 = 6*CELL, cw = 3*CELL, chh = 3*CELL;
+    ctx.fillStyle = '#f7f3e6';
+    ctx.fillRect(cx0, cy0, cw, chh);
+
+    var tris = [
+      { c: COLORS[0], pts: [[cx0, cy0+chh], [cx0+cw, cy0+chh], [cx0+cw/2, cy0+chh/2]] },  // neeche - laal
+      { c: COLORS[1], pts: [[cx0, cy0], [cx0, cy0+chh], [cx0+cw/2, cy0+chh/2]] },          // baayein - hara
+      { c: COLORS[2], pts: [[cx0, cy0], [cx0+cw, cy0], [cx0+cw/2, cy0+chh/2]] },           // upar - peela
+      { c: COLORS[3], pts: [[cx0+cw, cy0], [cx0+cw, cy0+chh], [cx0+cw/2, cy0+chh/2]] }     // daayein - neela
+    ];
+    tris.forEach(function (t) {
+      ctx.beginPath();
+      ctx.moveTo(t.pts[0][0], t.pts[0][1]);
+      ctx.lineTo(t.pts[1][0], t.pts[1][1]);
+      ctx.lineTo(t.pts[2][0], t.pts[2][1]);
+      ctx.closePath();
+      ctx.fillStyle = t.c; ctx.globalAlpha = 0.75; ctx.fill(); ctx.globalAlpha = 1;
+    });
+    ctx.strokeStyle = '#c9c2ad'; ctx.lineWidth = 1;
+    ctx.strokeRect(cx0, cy0, cw, chh);
+
+    // gotiyan
+    tokens.forEach(function (t) {
+      if (t.pos >= 57) return;
+      var xy = tokenXY(t);
+      var r = CELL * 0.34;
+      ctx.beginPath(); ctx.arc(xy.x, xy.y + 1.5, r, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(xy.x, xy.y, r, 0, Math.PI*2);
+      ctx.fillStyle = COLORS[t.p]; ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(xy.x - r*0.3, xy.y - r*0.3, r*0.28, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
+    });
+
+    // baari ka nishaan
+    document.getElementById('who').textContent = NAMES[turn] + ' KI BAARI';
+    document.getElementById('who').style.color = COLORS[turn];
+  }
+
+  function canMove(t, d) {
+    if (t.pos >= 57) return false;
+    if (t.pos === -1) return d === 6;
+    return t.pos + d <= 57;
+  }
+
+  function movesFor(p, d) {
+    return tokens.filter(function (t) { return t.p === p && canMove(t, d); });
+  }
+
+  function moveToken(t, d) {
+    if (t.pos === -1) t.pos = 0;
+    else t.pos += d;
+
+    // takkar - doosre ki goti ghar wapas
+    if (t.pos < 52) {
+      var cellIdx = (START[t.p] + t.pos) % 52;
+      if (SAFE.indexOf(cellIdx) === -1) {
+        tokens.forEach(function (o) {
+          if (o.p !== t.p && o.pos >= 0 && o.pos < 52) {
+            var oc = (START[o.p] + o.pos) % 52;
+            if (oc === cellIdx) { o.pos = -1; say('Goti kaat di!'); }
+          }
+        });
+      }
+    }
+
+    draw();
+
+    // jeet
+    var done = tokens.filter(function (x) { return x.p === t.p && x.pos >= 57; }).length;
+    if (done === 4) {
+      gameOver = true;
+      document.getElementById('winTitle').textContent = (t.p === 0 ? 'Aap jeet gaye!' : NAMES[t.p] + ' jeet gaya');
+      document.getElementById('winBox').classList.add('on');
+      return;
+    }
+
+    nextTurn();
+  }
+
+  function nextTurn() {
+    dice = 0; rolled = false;
+    turn = (turn + 1) % 4;
+    draw();
+    if (turn !== 0) setTimeout(aiTurn, 550);
+    else say('Aapki baari - dice dabaiye');
+  }
+
+  function rollDice() {
+    if (gameOver || rolled || busy) return;
+    if (turn !== 0) return;
+    busy = true;
+    var d = document.getElementById('dice');
+    d.classList.add('roll');
+    var ticks = 0;
+    var iv = setInterval(function () {
+      d.textContent = 1 + Math.floor(Math.random() * 6);
+      if (++ticks > 6) {
+        clearInterval(iv);
+        d.classList.remove('roll');
+        dice = 1 + Math.floor(Math.random() * 6);
+        d.textContent = dice;
+        rolled = true;
+        busy = false;
+        afterRoll();
+      }
+    }, 70);
+  }
+
+  function afterRoll() {
+    var mv = movesFor(turn, dice);
+    if (!mv.length) {
+      say('Koi goti nahi chal sakti');
+      setTimeout(function () { if (!gameOver) nextTurn(); }, 700);
+      return;
+    }
+    if (turn === 0) {
+      if (mv.length === 1) {
+        setTimeout(function () { moveToken(mv[0], dice); }, 250);
+      } else {
+        say('Goti chuniye');
+        highlight = true;
+      }
+    } else {
+      // AI: pehle kaatne wali, warna aage badhne wali
+      var pick = mv[0];
+      mv.forEach(function (t) {
+        if (t.pos > -1 && t.pos + dice < 52) {
+          var ci = (START[t.p] + t.pos + dice) % 52;
+          tokens.forEach(function (o) {
+            if (o.p !== t.p && o.pos >= 0 && o.pos < 52 && (START[o.p] + o.pos) % 52 === ci) pick = t;
+          });
+        }
+      });
+      setTimeout(function () { moveToken(pick, dice); }, 350);
+    }
+  }
+
+  var highlight = false;
+
+  cv.addEventListener('click', function (e) {
+    if (gameOver || !rolled || turn !== 0) return;
+    var r = cv.getBoundingClientRect();
+    var x = (e.clientX - r.left) * (W / r.width);
+    var y = (e.clientY - r.top) * (W / r.height);
+
+    var best = null, bd = 1e9;
+    movesFor(0, dice).forEach(function (t) {
+      var xy = tokenXY(t);
+      var d = Math.hypot(xy.x - x, xy.y - y);
+      if (d < CELL * 0.7 && d < bd) { best = t; bd = d; }
+    });
+    if (best) moveToken(best, dice);
+    else say('Apni goti par tap kariye');
+  });
+
+  document.getElementById('dice').addEventListener('click', rollDice);
+  document.getElementById('reset').addEventListener('click', newGame);
+  document.getElementById('winBtn').addEventListener('click', newGame);
+
+  resize();
+  newGame();
+})();
+</script>
+</body>
 </html>
