@@ -8,6 +8,15 @@
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
   html,body{height:100%;margin:0;background:#12121c;overflow:hidden;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#fff}
+  #home{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;background:radial-gradient(circle at 50% 20%,#2a2350,#12121c 70%)}
+  .logo{font-size:44px;font-weight:900;letter-spacing:6px;color:#ffc53d;text-shadow:0 6px 24px rgba(255,197,61,.35)}
+  .tag{margin:0;color:#a9a4c9;font-size:13px}
+  .modes{display:flex;flex-direction:column;gap:12px;width:100%;max-width:320px;margin-top:14px}
+  .mode{padding:18px 20px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(135deg,#2b2a48,#1d1c30);color:#fff;text-align:left}
+  .mode b{display:block;font-size:17px;letter-spacing:1px}
+  .mode span{font-size:12px;color:#a9a4c9}
+  .mode:active{background:linear-gradient(135deg,#ffc53d,#ff9f1c);color:#241a08}
+  .note{font-size:11.5px;color:#6d6788;margin-top:8px;text-align:center}
   #app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px}
   canvas{display:block;background:#f4f1e8;border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.5)}
   .bar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:4px 6px}
@@ -25,7 +34,17 @@
 </style>
 </head>
 <body>
-<div id="app">
+<div id="home">
+  <div class="logo">LUDO</div>
+  <p class="tag">Chaar rang, chaar dost</p>
+  <div class="modes">
+    <button class="mode" id="mAi"><b>COMPUTER</b><span>Aap vs 3 computer</span></button>
+    <button class="mode" id="mPass"><b>PASS N PLAY</b><span>4 log, ek phone</span></button>
+  </div>
+  <p class="note">Online aur dost ke phone wala mode abhi nahi hai</p>
+</div>
+
+<div id="app" style="display:none">
   <div class="bar">
     <div class="who" id="who">AAPKI BAARI</div>
     <button class="reset" id="reset">NAYA KHEL</button>
@@ -43,6 +62,7 @@
   <div class="box">
     <h2 id="winTitle">Aap jeet gaye!</h2>
     <button id="winBtn">DOBARA</button>
+    <button id="homeBtn" style="margin-left:8px;background:#2a2a3d;color:#fff">HOME</button>
   </div>
 </div>
 
@@ -52,7 +72,7 @@
   var N = 15, CELL = 24, PAD = 0, W = 0;
 
   var COLORS = ['#e63946', '#2a9d8f', '#e9c46a', '#3a86ff'];
-  var NAMES = ['LAAL', 'HARA', 'PEELA', 'NEELA'];
+  var NAMES = ['LAAL', 'HARA', 'PEELA', 'NEELA'];  // mode ke hisaab se badalta hai
 
   // 52 ghar ka raasta (clockwise)
   var PATH = [];
@@ -87,8 +107,24 @@
   ];
   var SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 
+  var mode = 'pass';
   var tokens = [];   // {p, i, pos}
   var turn = 0, dice = 0, rolled = false, busy = false, gameOver = false;
+
+  function startGame(m) {
+    mode = m;
+    document.getElementById('home').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    newGame();
+  }
+
+  document.getElementById('mAi').addEventListener('click', function () { startGame('ai'); });
+  document.getElementById('mPass').addEventListener('click', function () { startGame('pass'); });
+  document.getElementById('homeBtn').addEventListener('click', function () {
+    document.getElementById('winBox').classList.remove('on');
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('home').style.display = 'flex';
+  });
 
   function newGame() {
     tokens = [];
@@ -96,6 +132,7 @@
       for (var i = 0; i < 4; i++)
         tokens.push({ p: p, i: i, pos: -1 });
     turn = 0; dice = 0; rolled = false; busy = false; gameOver = false;
+    NAMES = mode === 'ai' ? ['AAP', 'COMPUTER 1', 'COMPUTER 2', 'COMPUTER 3'] : ['LAAL', 'HARA', 'PEELA', 'NEELA'];
     document.getElementById('winBox').classList.remove('on');
     say('Dice dabaiye');
     draw();
@@ -267,6 +304,16 @@
     turn = (turn + 1) % 4;
     draw();
     say(NAMES[turn] + ' ki baari - dice dabaiye');
+    if (mode === 'ai' && turn !== 0) setTimeout(aiTurn, 600);
+  }
+
+  function aiTurn() {
+    if (gameOver || mode !== 'ai' || turn === 0) return;
+    dice = 1 + Math.floor(Math.random() * 6);
+    document.getElementById('dice').textContent = dice;
+    rolled = true;
+    say(NAMES[turn] + ' ne ' + dice + ' phenka');
+    setTimeout(afterRoll, 450);
   }
 
   function rollDice() {
@@ -303,6 +350,19 @@
     if (!mv.length) {
       say('Koi goti nahi chal sakti');
       setTimeout(function () { if (!gameOver) nextTurn(); }, 700);
+      return;
+    }
+    if (mode === 'ai' && turn !== 0) {
+      var pick = mv[0];
+      mv.forEach(function (t) {
+        if (t.pos > -1 && t.pos + dice < 52) {
+          var ci = (START[t.p] + t.pos + dice) % 52;
+          tokens.forEach(function (o) {
+            if (o.p !== t.p && o.pos >= 0 && o.pos < 52 && (START[o.p] + o.pos) % 52 === ci) pick = t;
+          });
+        }
+      });
+      setTimeout(function () { moveToken(pick, dice); }, 400);
       return;
     }
     if (mv.length === 1) {
