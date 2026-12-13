@@ -17,6 +17,9 @@
   .mode span{font-size:12px;color:#a9a4c9}
   .mode:active{background:linear-gradient(135deg,#ffc53d,#ff9f1c);color:#241a08}
   .note{font-size:11.5px;color:#6d6788;margin-top:8px;text-align:center}
+  .count{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#a9a4c9;margin-top:6px}
+  .cnt{width:44px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;font-weight:900;font-size:15px}
+  .cnt.on{background:linear-gradient(135deg,#ffc53d,#ff9f1c);color:#241a08;border-color:transparent}
   #app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px}
   canvas{display:block;background:#f4f1e8;border-radius:10px;box-shadow:0 8px 26px rgba(0,0,0,.5)}
   .bar{width:100%;display:flex;align-items:center;justify-content:space-between;padding:4px 6px}
@@ -37,11 +40,18 @@
 <div id="home">
   <div class="logo">LUDO</div>
   <p class="tag">Chaar rang, chaar dost</p>
-  <div class="modes">
-    <button class="mode" id="mAi"><b>COMPUTER</b><span>Aap vs 3 computer</span></button>
-    <button class="mode" id="mPass"><b>PASS N PLAY</b><span>4 log, ek phone</span></button>
+  <div class="count">
+    <span>Kitne khiladi?</span>
+    <button class="cnt" data-n="3">3</button>
+    <button class="cnt on" data-n="4">4</button>
   </div>
-  <p class="note">Online aur dost ke phone wala mode abhi nahi hai</p>
+
+  <div class="modes">
+    <button class="mode" id="mAi"><b>LUDO - COMPUTER</b><span>Aap vs computer</span></button>
+    <button class="mode" id="mPass"><b>LUDO - PASS N PLAY</b><span>Sab ek hi phone par</span></button>
+    <button class="mode" id="mSnake"><b>SAAP SEEDHI</b><span>Snake and ladder</span></button>
+  </div>
+  <p class="note">Online mode abhi nahi hai</p>
 </div>
 
 <div id="app" style="display:none">
@@ -55,6 +65,18 @@
   <div class="bar">
     <div class="msg" id="msg">Dice dabaiye</div>
     <div class="dice" id="dice">🎲</div>
+  </div>
+</div>
+
+<div id="snakeScreen" style="display:none;height:100%;flex-direction:column;align-items:center;justify-content:space-between;padding:10px">
+  <div class="bar" style="width:100%">
+    <div class="who" id="sWho">LAAL KI BAARI</div>
+    <button class="reset" id="sHome">HOME</button>
+  </div>
+  <canvas id="scv"></canvas>
+  <div class="bar" style="width:100%">
+    <div class="msg" id="sMsg">Dice dabaiye</div>
+    <div class="dice" id="sDice">🎲</div>
   </div>
 </div>
 
@@ -111,6 +133,139 @@
   var tokens = [];   // {p, i, pos}
   var turn = 0, dice = 0, rolled = false, busy = false, gameOver = false;
 
+
+  /* ================= SAAP SEEDHI ================= */
+  var scv = document.getElementById('scv'), sctx = scv.getContext('2d');
+  var SW = 0, SC = 0;
+  var SNAKES = {16:6, 47:26, 49:11, 56:53, 62:19, 64:60, 87:24, 93:73, 95:75, 98:78};
+  var LADDERS = {1:38, 4:14, 9:31, 21:42, 28:84, 36:44, 51:67, 71:91, 80:100};
+
+  var sPos = [0, 0, 0, 0];
+  var sTurn = 0, sRunning = false, sRolled = false;
+
+  function sSize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var maxW = Math.min(window.innerWidth - 20, 460);
+    var maxH = window.innerHeight - 190;
+    SC = Math.floor(Math.min(maxW / 10, maxH / 10));
+    SW = SC * 10;
+    scv.width = SW * dpr; scv.height = SW * dpr;
+    scv.style.width = SW + 'px'; scv.style.height = SW + 'px';
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function cellOf(n) {
+    // n: 1..100 ; row bottom se
+    var r = Math.floor((n - 1) / 10);
+    var c = (n - 1) % 10;
+    if (r % 2 === 1) c = 9 - c;
+    return { c: c, r: 9 - r };
+  }
+
+  function cellCenter(n) {
+    var p = cellOf(n);
+    return { x: p.c * SC + SC / 2, y: p.r * SC + SC / 2 };
+  }
+
+  function drawSnakeBoard() {
+    sctx.fillStyle = '#f7f3e6';
+    sctx.fillRect(0, 0, SW, SW);
+
+    for (var n = 1; n <= 100; n++) {
+      var p = cellOf(n);
+      sctx.fillStyle = (p.r + p.c) % 2 === 0 ? '#ffffff' : '#efe9d6';
+      sctx.fillRect(p.c * SC, p.r * SC, SC, SC);
+      sctx.strokeStyle = '#d8d0b8';
+      sctx.lineWidth = 1;
+      sctx.strokeRect(p.c * SC, p.r * SC, SC, SC);
+
+      sctx.fillStyle = '#8a8168';
+      sctx.font = Math.round(SC * 0.26) + 'px sans-serif';
+      sctx.textAlign = 'left';
+      sctx.textBaseline = 'top';
+      sctx.fillText(n, p.c * SC + 2, p.r * SC + 1);
+    }
+
+    // seedhiyan
+    Object.keys(LADDERS).forEach(function (k) {
+      var a = cellCenter(+k), b = cellCenter(LADDERS[k]);
+      sctx.strokeStyle = '#8b6b3d';
+      sctx.lineWidth = Math.max(2, SC * 0.08);
+      sctx.beginPath(); sctx.moveTo(a.x, a.y); sctx.lineTo(b.x, b.y); sctx.stroke();
+      sctx.strokeStyle = '#b98f52';
+      sctx.lineWidth = Math.max(1, SC * 0.04);
+      sctx.beginPath(); sctx.moveTo(a.x - SC*0.12, a.y); sctx.lineTo(b.x - SC*0.12, b.y); sctx.stroke();
+    });
+
+    // saap
+    Object.keys(SNAKES).forEach(function (k) {
+      var a = cellCenter(+k), b = cellCenter(SNAKES[k]);
+      sctx.strokeStyle = '#2a9d8f';
+      sctx.lineWidth = Math.max(2, SC * 0.10);
+      sctx.lineCap = 'round';
+      sctx.beginPath();
+      sctx.moveTo(a.x, a.y);
+      var mx = (a.x + b.x) / 2 + SC * 0.6, my = (a.y + b.y) / 2;
+      sctx.quadraticCurveTo(mx, my, b.x, b.y);
+      sctx.stroke();
+      sctx.fillStyle = '#1f7a70';
+      sctx.beginPath(); sctx.arc(a.x, a.y, SC * 0.11, 0, Math.PI * 2); sctx.fill();
+    });
+
+    // gotiyan
+    for (var pl = 0; pl < players; pl++) {
+      var pos = sPos[pl];
+      var cc = pos === 0 ? { x: SC * 0.5 + pl * SC * 0.35, y: SW - SC * 0.5 } : cellCenter(pos);
+      var off = pl * SC * 0.16;
+      sctx.beginPath();
+      sctx.arc(cc.x + off, cc.y + off, SC * 0.20, 0, Math.PI * 2);
+      sctx.fillStyle = COLORS[pl]; sctx.fill();
+      sctx.strokeStyle = 'rgba(0,0,0,.4)'; sctx.lineWidth = 1.5; sctx.stroke();
+    }
+
+    document.getElementById('sWho').textContent = NAMES[sTurn] + ' KI BAARI';
+    document.getElementById('sWho').style.color = COLORS[sTurn];
+  }
+
+  function startSnake() {
+    document.getElementById('home').style.display = 'none';
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('snakeScreen').style.display = 'flex';
+    NAMES = ['LAAL', 'HARA', 'PEELA', 'NEELA'];
+    sPos = [0, 0, 0, 0];
+    sTurn = 0; sRunning = true; sRolled = false;
+    document.getElementById('sMsg').textContent = 'Dice dabaiye';
+    sSize();
+    drawSnakeBoard();
+  }
+
+  document.getElementById('sDice').addEventListener('click', function () {
+    if (!sRunning || sRolled) return;
+    sRolled = true;
+    var d = 1 + Math.floor(Math.random() * 6);
+    document.getElementById('sDice').textContent = d;
+    document.getElementById('sMsg').textContent = NAMES[sTurn] + ' ne ' + d + ' phenka';
+
+    setTimeout(function () {
+      var np = sPos[sTurn] + d;
+      if (np > 100) np = sPos[sTurn];
+      if (SNAKES[np]) np = SNAKES[np];
+      else if (LADDERS[np]) np = LADDERS[np];
+      sPos[sTurn] = np;
+      drawSnakeBoard();
+
+      if (np === 100) {
+        sRunning = false;
+        document.getElementById('sMsg').textContent = NAMES[sTurn] + ' JEET GAYA!';
+        return;
+      }
+      sTurn = (sTurn + 1) % players;
+      sRolled = false;
+      drawSnakeBoard();
+      document.getElementById('sMsg').textContent = NAMES[sTurn] + ' ki baari - dice dabaiye';
+    }, 600);
+  });
+
   function startGame(m) {
     mode = m;
     document.getElementById('home').style.display = 'none';
@@ -118,8 +273,22 @@
     newGame();
   }
 
+  var players = 4;
+  document.querySelectorAll('.cnt').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.cnt').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      players = parseInt(b.getAttribute('data-n'), 10);
+    });
+  });
+
   document.getElementById('mAi').addEventListener('click', function () { startGame('ai'); });
   document.getElementById('mPass').addEventListener('click', function () { startGame('pass'); });
+  document.getElementById('mSnake').addEventListener('click', function () { startSnake(); });
+  document.getElementById('sHome').addEventListener('click', function () {
+    document.getElementById('snakeScreen').style.display = 'none';
+    document.getElementById('home').style.display = 'flex';
+  });
   document.getElementById('homeBtn').addEventListener('click', function () {
     document.getElementById('winBox').classList.remove('on');
     document.getElementById('app').style.display = 'none';
@@ -301,7 +470,7 @@
 
   function nextTurn() {
     dice = 0; rolled = false;
-    turn = (turn + 1) % 4;
+    turn = (turn + 1) % players;
     draw();
     say(NAMES[turn] + ' ki baari - dice dabaiye');
     if (mode === 'ai' && turn !== 0) setTimeout(aiTurn, 600);
