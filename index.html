@@ -129,6 +129,7 @@
   var SAFE = [0, 8, 13, 21, 26, 34, 39, 47];
 
   var mode = 'pass';
+  var diceFace = [null, null, null, null];
   var tokens = [];   // {p, i, pos}
   var turn = 0, dice = 0, rolled = false, busy = false, gameOver = false;
 
@@ -300,6 +301,7 @@
       for (var i = 0; i < 4; i++)
         tokens.push({ p: p, i: i, pos: -1 });
     turn = 0; dice = 0; rolled = false; busy = false; gameOver = false;
+    diceFace = [null, null, null, null];
     NAMES = mode === 'ai' ? ['AAP', 'COMPUTER 1', 'COMPUTER 2', 'COMPUTER 3'] : ['LAAL', 'HARA', 'PEELA', 'NEELA'];
     document.getElementById('winBox').classList.remove('on');
     say('Dice dabaiye');
@@ -409,10 +411,10 @@
 
     // har ghar ke bagal - khiladi ka tab (pin + naam)
     var TABS = [
-      { x: 0.6, y: 13.3, w: 3.6, h: 1.4 },
-      { x: 10.8, y: 13.3, w: 3.6, h: 1.4 },
-      { x: 0.6, y: 0.3, w: 3.6, h: 1.4 },
-      { x: 10.8, y: 0.3, w: 3.6, h: 1.4 }
+      { x: 0.4, y: 13.3, w: 4.7, h: 1.4 },
+      { x: 9.9, y: 13.3, w: 4.7, h: 1.4 },
+      { x: 0.4, y: 0.3, w: 4.7, h: 1.4 },
+      { x: 9.9, y: 0.3, w: 4.7, h: 1.4 }
     ];
     TABS.forEach(function (t, pi) {
       if (pi >= players) return;
@@ -430,10 +432,26 @@
       ctx.fillStyle = COLORS[pi]; ctx.fill();
 
       ctx.fillStyle = '#fff';
-      ctx.font = 'bold ' + Math.round(th * 0.40) + 'px sans-serif';
+      ctx.font = 'bold ' + Math.round(th * 0.38) + 'px sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(NAMES[pi], px + th * 0.42, py);
+
+      // chhupa dice - sirf us khiladi ka number
+      var dw = th * 0.78, dx2 = tx + tw - dw - th * 0.14, dy2 = ty + (th - dw) / 2;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(dx2, dy2, dw, dw, dw * 0.22);
+      else ctx.rect(dx2, dy2, dw, dw);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      var val = diceFace[pi];
+      ctx.fillStyle = '#1b1b26';
+      ctx.font = 'bold ' + Math.round(dw * 0.62) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(val ? String(val) : '?', dx2 + dw/2, dy2 + dw/2 + 1);
     });
 
     // gotiyan
@@ -522,7 +540,9 @@
     if (gameOver || mode !== 'ai' || turn === 0) return;
     dice = 1 + Math.floor(Math.random() * 6);
     document.getElementById('dice').textContent = dice;
+    diceFace[turn] = dice;
     rolled = true;
+    draw();
     say(NAMES[turn] + ' ne ' + dice + ' phenka');
     setTimeout(afterRoll, 450);
   }
@@ -540,8 +560,10 @@
         d.classList.remove('roll');
         dice = 1 + Math.floor(Math.random() * 6);
         d.textContent = dice;
+        diceFace[turn] = dice;
         rolled = true;
         busy = false;
+        draw();
         afterRoll();
       }
     }, 70);
@@ -551,7 +573,9 @@
     if (gameOver || turn === 0) return;
     dice = 1 + Math.floor(Math.random() * 6);
     document.getElementById('dice').textContent = dice;
+    diceFace[turn] = dice;
     rolled = true;
+    draw();
     say(NAMES[turn] + ' ne ' + dice + ' phenka');
     setTimeout(afterRoll, 450);
   }
