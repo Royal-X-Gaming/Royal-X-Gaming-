@@ -314,10 +314,10 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var maxW = Math.min(window.innerWidth - 20, 460);
     var maxH = window.innerHeight - 190;
-    CELL = Math.floor(Math.min(maxW / (N + 6), maxH / N));
-    TABW = CELL * 3.4;
-    OFF = TABW;
-    W = CELL * N + TABW * 2;
+    CELL = Math.floor(Math.min(maxW / N, maxH / N));
+    TABW = 0;
+    OFF = 0;
+    W = CELL * N;
     cv.width = W * dpr; cv.height = (CELL * N) * dpr;
     cv.style.width = W + 'px'; cv.style.height = (CELL * N) + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
