@@ -44,8 +44,17 @@
     <button class="btn" id="loginBtn">Login kariye</button>
     <button class="btn ghost" id="signupBtn">Naya account banaiye</button>
     <button class="btn ghost" id="guestBtn">Bina account ke khelna (guest)</button>
+    <button class="btn ghost" id="magicBtn">Email par login link bhejiye</button>
 
     <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="card" id="setPassCard" style="margin-top:14px;display:none">
+    <label>NAYA PASSWORD SET KARIYE</label>
+    <p class="sub" style="margin:6px 0 0">Aap login hain — ab password bana lijiye, aage wahi chalega.</p>
+    <input id="newPass" type="password" placeholder="naya password (6+ akshar)" style="margin-top:10px" />
+    <button class="btn" id="setPassBtn">Password save kariye</button>
+    <div class="msg" id="setMsg"></div>
   </div>
 
   <p class="foot">Royal X Gaming</p>
@@ -130,6 +139,60 @@
     localStorage.removeItem('rx_token');
     localStorage.setItem('rx_guest', '1');
     location.href = 'index.html';
+  });
+
+  // ---- magic link bhejo ----
+  var magicBtn = document.getElementById('magicBtn');
+  if (magicBtn) magicBtn.addEventListener('click', async function () {
+    var email = document.getElementById('email').value.trim();
+    if (email.indexOf('@') === -1) return say('Pehle Gmail daaliye');
+    say('Link bhej rahe hain...', true);
+    try {
+      var r = await fetch(BASE + '/auth/v1/otp', {
+        method: 'POST',
+        headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, create_user: true })
+      });
+      if (r.ok) say('Link bhej diya - Gmail kholiye aur link dabaiye', true);
+      else {
+        var d = await r.json().catch(function () { return {}; });
+        say('Nahi hua: ' + ((d && d.msg) || 'error'));
+      }
+    } catch (e) { say('Dikkat: ' + e.message); }
+  });
+
+  // ---- password set (login hone ke baad) ----
+  var setCard = document.getElementById('setPassCard');
+  var setMsg = document.getElementById('setMsg');
+  var setBtn = document.getElementById('setPassBtn');
+
+  function showSet() {
+    if (localStorage.getItem('rx_token') && setCard) setCard.style.display = 'block';
+  }
+  showSet();
+
+  if (setBtn) setBtn.addEventListener('click', async function () {
+    var np = document.getElementById('newPass').value;
+    if (np.length < 6) { setMsg.className = 'msg err'; setMsg.textContent = 'Password kam se kam 6 akshar'; return; }
+    var tok = localStorage.getItem('rx_token');
+    if (!tok) { setMsg.className = 'msg err'; setMsg.textContent = 'Pehle login kariye'; return; }
+
+    setMsg.className = 'msg'; setMsg.textContent = 'Save ho raha hai...';
+    try {
+      var r = await fetch(BASE + '/auth/v1/user', {
+        method: 'PUT',
+        headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: np })
+      });
+      if (r.ok) {
+        setMsg.className = 'msg ok';
+        setMsg.textContent = 'Password set ho gaya - ab isi Gmail aur password se login hoga';
+      } else {
+        var d = await r.json().catch(function () { return {}; });
+        setMsg.className = 'msg err';
+        setMsg.textContent = 'Nahi hua: ' + ((d && (d.msg || d.message)) || 'error');
+      }
+    } catch (e) { setMsg.className = 'msg err'; setMsg.textContent = 'Dikkat: ' + e.message; }
   });
 
   if (localStorage.getItem('rx_token')) {
