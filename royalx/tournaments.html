@@ -132,7 +132,17 @@
       data = rows || [];
       render();
     }).catch(function (e) {
-      list.innerHTML = '<div class="empty">Tournaments load nahi huye: ' + e.message + '</div>';
+      // backend na mile to demo tournaments dikhao
+      data = [
+        { id: 'demo1', game: 'Free Fire', mode: 'Solo', title: 'Free Fire Solo - Shaam 8 baje', entry_coins: 50, slots: 48, joined: 12, prize_coins: 1000, starts_at: new Date(Date.now() + 3600e3).toISOString() },
+        { id: 'demo2', game: 'Free Fire', mode: 'Squad', title: 'Free Fire Squad - Raat 9 baje', entry_coins: 100, slots: 48, joined: 30, prize_coins: 2000, starts_at: new Date(Date.now() + 7200e3).toISOString() }
+      ];
+      render();
+      var note = document.createElement('div');
+      note.className = 'empty';
+      note.style.marginTop = '10px';
+      note.textContent = 'Demo tournaments - asli list ke liye login kariye.';
+      list.appendChild(note);
     });
   }
 
