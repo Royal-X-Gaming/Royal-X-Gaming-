@@ -4,123 +4,138 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Login - Royal X Gaming</title>
-<link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#08060f" />
 <style>
-  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.1);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d;--green:#22c55e}
+  :root{--bg:#08060f;--card:#141026;--line:rgba(255,255,255,.12);--text:#f4f1ff;--muted:#a79fc4;--gold:#ffc53d}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6}
-  .wrap{max-width:520px;margin:0 auto;padding:24px 18px 60px}
-  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px;margin-bottom:22px}
-  .mark{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:14px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),#8b5cf6)}
+  body{margin:0;background:radial-gradient(circle at 50% 0%,#1b1230,#08060f 60%);color:var(--text);font-family:"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+  .wrap{max-width:420px;margin:0 auto;padding:22px 16px 60px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:15px;margin-bottom:22px}
+  .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:13px;font-weight:900;color:#120b1e;background:linear-gradient(135deg,var(--gold),#8b5cf6)}
   .x{color:var(--gold)}
-  h1{font-size:23px;margin:0 0 6px}
-  .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-  label{display:block;font-size:12px;letter-spacing:.6px;text-transform:uppercase;font-weight:800;color:#cfc7ea;margin-bottom:6px}
-  input{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:13px 14px;color:var(--text);font:inherit;font-size:15px;margin-bottom:12px}
+  h1{font-size:24px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+  label{display:block;font-size:11.5px;letter-spacing:.6px;font-weight:800;color:#cfc7ea;margin:12px 0 6px}
+  input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0f0c1c;color:var(--text);font-size:15px}
   input:focus{outline:none;border-color:rgba(255,197,61,.6)}
-  .btn{display:block;width:100%;text-align:center;text-decoration:none;padding:15px;border-radius:12px;border:0;font-size:15px;font-weight:900;cursor:pointer;margin-bottom:10px}
-  .gold{background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#20160a}
-  .ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line)}
-  .btn:disabled{opacity:.55}
-  .or{text-align:center;color:var(--muted);font-size:12.5px;margin:6px 0 14px}
-  .note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
-  .ok{color:var(--green);font-weight:800}
-  .err{color:#ff7b7b;font-weight:700}
-  .hide{display:none}
+  .btn{width:100%;margin-top:14px;padding:15px;border-radius:14px;border:0;font-size:15px;font-weight:900;background:linear-gradient(135deg,var(--gold),#ff9f1c);color:#241a08}
+  .btn.ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line)}
+  .msg{margin-top:12px;font-size:13px;min-height:18px;text-align:center}
+  .msg.ok{color:#4ade80}
+  .msg.err{color:#ff8b8b}
+  .foot{text-align:center;color:#6d6788;font-size:12px;margin-top:18px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><span class="mark">RX</span>ROYAL <span class="x">X</span> GAMING</div>
+  <div class="brand"><span class="mark">RX</span><span>ROYAL <span class="x">X</span> GAMING</span></div>
 
   <h1>Login</h1>
-  <p class="sub">Password ki zarurat nahi. Google se ek tap me login kariye, ya email par link bhejwa lijiye.</p>
+  <p class="sub">Wahi Gmail aur wahi password daaliye — tabhi khulega.</p>
 
   <div class="card">
-    <a class="btn ghost" id="googleBtn" href="https://eldedqpepnwipvzurizc.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Fshrisantkumar786-dotcom.github.io%2FRoyal-X-Gaming-%2Flogin.html">Google se login kariye</a>
-
-    <div class="or">ya email se</div>
-
-    <label for="email">Email</label>
+    <label>EMAIL</label>
     <input id="email" type="email" placeholder="aapka@gmail.com" autocomplete="email" />
 
-    <button class="btn gold" id="linkBtn">Email par login link bhejiye</button>
-    <p class="note" id="msg"></p>
+    <label>PASSWORD</label>
+    <input id="pass" type="password" placeholder="kam se kam 6 akshar" autocomplete="current-password" />
 
-    <div class="or">ya</div>
+    <button class="btn" id="loginBtn">Login kariye</button>
+    <button class="btn ghost" id="signupBtn">Naya account banaiye</button>
+    <button class="btn ghost" id="guestBtn">Bina account ke khelna (guest)</button>
 
-    <button class="btn ghost" id="anonBtn">Bina account ke khelna (guest)</button>
+    <div class="msg" id="msg"></div>
   </div>
 
+  <p class="foot">Royal X Gaming</p>
 </div>
 
 <script src="js/rx-config.js"></script>
-<script src="js/rx-backend.js"></script>
 <script>
 (function () {
+  var CFG = window.RX_SUPABASE || {};
+  var BASE = (CFG.url || '').replace(/\/+$/, '');
+  var KEY = CFG.anonKey || '';
   var msg = document.getElementById('msg');
-  var emailEl = document.getElementById('email');
-  var linkBtn = document.getElementById('linkBtn');
 
-  // login link se wapas aane par session save kariye
-  function takeSessionFromUrl() {
-    var hash = location.hash || '';
-    if (hash.indexOf('access_token=') === -1) return false;
-    var params = {};
-    hash.replace(/^#/, '').split('&').forEach(function (kv) {
-      var p = kv.split('=');
-      if (p[0]) params[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || '');
-    });
-    if (!params.access_token) return false;
-    localStorage.setItem('rx_token', params.access_token);
-    localStorage.setItem('rx_user', JSON.stringify({}));
-    try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    return true;
+  function say(t, ok) { msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.textContent = t; }
+
+  function save(tok, refresh, user) {
+    localStorage.setItem('rx_token', tok);
+    if (refresh) localStorage.setItem('rx_refresh', refresh);
+    localStorage.setItem('rx_user', JSON.stringify(user || {}));
   }
 
-  if (takeSessionFromUrl()) {
-    msg.className = 'note ok';
-    msg.textContent = 'Login ho gaya. Wallet khol rahe hain...';
-    setTimeout(function () { location.href = 'wallet.html'; }, 600);
-    return;
-  }
+  async function login(silent) {
+    var email = document.getElementById('email').value.trim();
+    var pass = document.getElementById('pass').value;
+    if (email.indexOf('@') === -1) return say('Sahi Gmail daaliye');
+    if (pass.length < 6) return say('Password kam se kam 6 akshar');
 
-  linkBtn.addEventListener('click', async function () {
-    var em = emailEl.value.trim();
-    if (!em || em.indexOf('@') === -1) {
-      msg.className = 'note err'; msg.textContent = 'Sahi email daaliye.'; return;
-    }
-    linkBtn.disabled = true;
-    msg.className = 'note'; msg.textContent = 'Bhej rahe hain...';
+    if (!silent) say('Login ho raha hai...', true);
+
     try {
-      await RXBackend.sendOtp(em);
-      msg.className = 'note ok';
-      msg.textContent = 'Link bhej diya. Gmail kholiye (spam folder bhi dekhiye) aur link par tap kariye.';
-    } catch (e) {
-      msg.className = 'note err';
-      var t = (e.message || '').toLowerCase();
-      if (t.indexOf('rate limit') !== -1 || t.indexOf('after') !== -1) {
-        msg.textContent = 'Thodi der ruk kar try kariye (1 minute ki limit hai).';
-      } else {
-        msg.textContent = 'Nahi bheja ja saka: ' + e.message;
+      var r = await fetch(BASE + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: pass })
+      });
+      var d = await r.json();
+      if (!r.ok) {
+        var e = (d && (d.error_description || d.msg || d.message)) || 'error';
+        if (/invalid/i.test(e)) return say('Gmail ya password galat hai');
+        if (/confirm/i.test(e)) return say('Email confirm nahi hua - Supabase me "Confirm email" OFF kariye');
+        return say('Nahi hua: ' + e);
       }
-    } finally {
-      linkBtn.disabled = false;
+      save(d.access_token, d.refresh_token, d.user);
+      say('Login ho gaya - aage ja rahe hain...', true);
+      setTimeout(function () { location.href = 'index.html'; }, 700);
+      return true;
+    } catch (err) {
+      say('Internet ya server ki dikkat: ' + err.message);
+      return false;
+    }
+  }
+
+  document.getElementById('loginBtn').addEventListener('click', function () { login(false); });
+
+  document.getElementById('signupBtn').addEventListener('click', async function () {
+    var email = document.getElementById('email').value.trim();
+    var pass = document.getElementById('pass').value;
+    if (email.indexOf('@') === -1) return say('Sahi Gmail daaliye');
+    if (pass.length < 6) return say('Password kam se kam 6 akshar');
+
+    say('Account ban raha hai...', true);
+    try {
+      var r = await fetch(BASE + '/auth/v1/signup', {
+        method: 'POST',
+        headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: pass })
+      });
+      var d = await r.json();
+      if (!r.ok) {
+        var e = (d && (d.msg || d.error_description || d.message)) || 'error';
+        if (/already|exists/i.test(e)) return say('Yeh Gmail pehle se hai - Login kariye');
+        return say('Nahi hua: ' + e);
+      }
+      var ok = await login(true);
+      if (!ok) say('Account ban gaya - ab Login kariye', true);
+    } catch (err) {
+      say('Dikkat: ' + err.message);
     }
   });
 
-  document.getElementById('anonBtn').addEventListener('click', async function () {
-    msg.className = 'note'; msg.textContent = 'Guest login ho raha hai...';
-    try {
-      await RXBackend.anonymousLogin();
-      msg.className = 'note ok'; msg.textContent = 'Login ho gaya.';
-      setTimeout(function () { location.href = 'wallet.html'; }, 500);
-    } catch (e) {
-      msg.className = 'note err'; msg.textContent = 'Nahi ho paya: ' + e.message;
-    }
+  document.getElementById('guestBtn').addEventListener('click', function () {
+    localStorage.removeItem('rx_token');
+    localStorage.setItem('rx_guest', '1');
+    location.href = 'index.html';
   });
+
+  if (localStorage.getItem('rx_token')) {
+    say('Aap pehle se login hain - aage ja rahe hain...', true);
+    setTimeout(function () { location.href = 'index.html'; }, 600);
+  }
 })();
 </script>
 </body>
