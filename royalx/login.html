@@ -195,6 +195,32 @@
     } catch (e) { setMsg.className = 'msg err'; setMsg.textContent = 'Dikkat: ' + e.message; }
   });
 
+  // ---- magic link se aaye token ko pakdo ----
+  (function () {
+    var h = location.hash || '';
+    if (h.indexOf('access_token=') === -1) return;
+    var parts = {};
+    h.replace(/^#/, '').split('&').forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i > 0) parts[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1));
+    });
+    if (!parts.access_token) return;
+    localStorage.setItem('rx_token', parts.access_token);
+    if (parts.refresh_token) localStorage.setItem('rx_refresh', parts.refresh_token);
+    history.replaceState(null, '', location.pathname);
+
+    fetch(BASE + '/auth/v1/user', {
+      headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + parts.access_token }
+    }).then(function (r) { return r.json(); }).then(function (u) {
+      localStorage.setItem('rx_user', JSON.stringify(u || {}));
+      if (setCard) setCard.style.display = 'block';
+      say('Login ho gaya - neeche naya password set kariye', true);
+    }).catch(function () {
+      if (setCard) setCard.style.display = 'block';
+      say('Login ho gaya - neeche naya password set kariye', true);
+    });
+  })();
+
   if (localStorage.getItem('rx_token')) {
     say('Aap pehle se login hain - aage ja rahe hain...', true);
     setTimeout(function () { location.href = 'index.html'; }, 600);
