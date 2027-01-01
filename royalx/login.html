@@ -128,8 +128,21 @@
         if (/already|exists/i.test(e)) return say('Yeh Gmail pehle se hai - Login kariye');
         return say('Nahi hua: ' + e);
       }
-      var ok = await login(true);
-      if (!ok) say('Account ban gaya - ab Login kariye', true);
+
+      // signup ke saath hi session mil gaya (Confirm email OFF hai) to seedha login
+      if (d && d.access_token) {
+        save(d.access_token, d.refresh_token, d.user);
+        say('Account ban gaya - aap login hain', true);
+        setTimeout(function () { location.href = 'index.html'; }, 700);
+        return;
+      }
+
+      // session nahi mila: ya Gmail pehle se hai, ya email confirm karna hai
+      if (d && d.user && d.user.identities && d.user.identities.length === 0) {
+        return say('Yeh Gmail pehle se hai - password yaad nahi to "Email par login link bhejiye" dabaiye');
+      }
+
+      say('Account ban gaya - email confirm karna baaki hai. Supabase me "Confirm email" OFF kariye.', true);
     } catch (err) {
       say('Dikkat: ' + err.message);
     }
