@@ -120,7 +120,7 @@
       var r = await fetch(BASE + '/auth/v1/signup', {
         method: 'POST',
         headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email, password: pass })
+        body: JSON.stringify({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } })
       });
       var d = await r.json();
       if (!r.ok) {
@@ -151,7 +151,7 @@
       var r = await fetch(BASE + '/auth/v1/otp', {
         method: 'POST',
         headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email, create_user: true })
+        body: JSON.stringify({ email: email, create_user: true, options: { emailRedirectTo: location.origin + location.pathname } })
       });
       if (r.ok) say('Link bhej diya - Gmail kholiye aur link dabaiye', true);
       else {
