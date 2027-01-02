@@ -41,6 +41,8 @@
     <label>PASSWORD</label>
     <input id="pass" type="password" placeholder="kam se kam 6 akshar" autocomplete="current-password" />
 
+    <div id="rxCaptcha" style="margin-top:12px;display:flex;justify-content:center"></div>
+
     <button class="btn" id="loginBtn">Login kariye</button>
     <button class="btn ghost" id="signupBtn">Naya account banaiye</button>
     <button class="btn ghost" id="guestBtn">Bina account ke khelna (guest)</button>
@@ -61,6 +63,7 @@
 </div>
 
 <script src="js/rx-config.js"></script>
+<script src="js/rx-captcha.js"></script>
 <script>
 (function () {
   var CFG = window.RX_SUPABASE || {};
@@ -69,6 +72,15 @@
   var msg = document.getElementById('msg');
 
   function say(t, ok) { msg.className = 'msg ' + (ok ? 'ok' : 'err'); msg.textContent = t; }
+
+  // CAPTCHA token (Turnstile). Site key khaali ho to khaali string aati hai.
+  async function capToken() {
+    if (!(window.RXCaptcha && RXCaptcha.enabled())) return '';
+    say('Captcha check ho raha hai...', true);
+    return RXCaptcha.get();
+  }
+  function capReset() { try { if (window.RXCaptcha) RXCaptcha.reset(); } catch (e) {} }
+  function capErr(e) { return /captcha/i.test(e) ? 'Captcha fail hua - page refresh karke dobara koshish kariye' : null; }
 
   function save(tok, refresh, user) {
     localStorage.setItem('rx_token', tok);
@@ -85,17 +97,20 @@
     if (!silent) say('Login ho raha hai...', true);
 
     try {
+      var cap = '';
+      try { cap = await capToken(); } catch (ce) { return say(ce.message); }
       var r = await fetch(BASE + '/auth/v1/token?grant_type=password', {
         method: 'POST',
         headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email, password: pass })
+        body: JSON.stringify({ email: email, password: pass, gotrue_meta_security: cap ? { captcha_token: cap } : {} })
       });
+      capReset();
       var d = await r.json();
       if (!r.ok) {
         var e = (d && (d.error_description || d.msg || d.message)) || 'error';
         if (/invalid/i.test(e)) return say('Gmail ya password galat hai');
         if (/confirm/i.test(e)) return say('Email confirm nahi hua - Supabase me "Confirm email" OFF kariye');
-        return say('Nahi hua: ' + e);
+        return say(capErr(e) || ('Nahi hua: ' + e));
       }
       save(d.access_token, d.refresh_token, d.user);
       say('Login ho gaya - aage ja rahe hain...', true);
@@ -117,16 +132,19 @@
 
     say('Account ban raha hai...', true);
     try {
+      var cap = '';
+      try { cap = await capToken(); } catch (ce) { return say(ce.message); }
       var r = await fetch(BASE + '/auth/v1/signup', {
         method: 'POST',
         headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } })
+        body: JSON.stringify({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname }, gotrue_meta_security: cap ? { captcha_token: cap } : {} })
       });
+      capReset();
       var d = await r.json();
       if (!r.ok) {
         var e = (d && (d.msg || d.error_description || d.message)) || 'error';
         if (/already|exists/i.test(e)) return say('Yeh Gmail pehle se hai - Login kariye');
-        return say('Nahi hua: ' + e);
+        return say(capErr(e) || ('Nahi hua: ' + e));
       }
 
       // signup ke saath hi session mil gaya (Confirm email OFF hai) to seedha login
@@ -161,15 +179,18 @@
     if (email.indexOf('@') === -1) return say('Pehle Gmail daaliye');
     say('Link bhej rahe hain...', true);
     try {
+      var cap = '';
+      try { cap = await capToken(); } catch (ce) { return say(ce.message); }
       var r = await fetch(BASE + '/auth/v1/otp', {
         method: 'POST',
         headers: { 'apikey': KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email, create_user: true, options: { emailRedirectTo: location.origin + location.pathname } })
+        body: JSON.stringify({ email: email, create_user: true, options: { emailRedirectTo: location.origin + location.pathname }, gotrue_meta_security: cap ? { captcha_token: cap } : {} })
       });
+      capReset();
       if (r.ok) say('Link bhej diya - Gmail kholiye aur link dabaiye', true);
       else {
         var d = await r.json().catch(function () { return {}; });
-        say('Nahi hua: ' + ((d && d.msg) || 'error'));
+        say(capErr((d && d.msg) || '') || ('Nahi hua: ' + ((d && d.msg) || 'error')));
       }
     } catch (e) { say('Dikkat: ' + e.message); }
   });

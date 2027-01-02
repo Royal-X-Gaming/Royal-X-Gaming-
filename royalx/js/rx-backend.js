@@ -55,8 +55,20 @@
     return data;
   }
 
+  // CAPTCHA token (Cloudflare Turnstile). Site key khaali ho to khaali object.
+  // Yeh gotrue_meta_security ke roop me auth call ke body me jaata hai.
+  async function meta() {
+    if (!(window.RXCaptcha && window.RXCaptcha.enabled())) return {};
+    var t = await window.RXCaptcha.get();
+    return t ? { captcha_token: t } : {};
+  }
+  function capReset() { try { if (window.RXCaptcha) window.RXCaptcha.reset(); } catch (e) {} }
+
   async function sendOtp(email) {
-    return api('/auth/v1/otp', { method: 'POST', body: JSON.stringify({ email: email, create_user: true }) });
+    var m = await meta();
+    try {
+      return await api('/auth/v1/otp', { method: 'POST', body: JSON.stringify({ email: email, create_user: true, gotrue_meta_security: m }) });
+    } finally { capReset(); }
   }
 
   async function verifyOtp(email, code) {
@@ -79,30 +91,35 @@
   }
 
   async function recover(email) {
-    return api('/auth/v1/recover', {
-      method: 'POST',
-      body: JSON.stringify({ email: email })
-    });
+    var m = await meta();
+    try {
+      return await api('/auth/v1/recover', { method: 'POST', body: JSON.stringify({ email: email, gotrue_meta_security: m }) });
+    } finally { capReset(); }
   }
 
   async function signUp(email, password) {
-    return api('/auth/v1/signup', {
-      method: 'POST',
-      body: JSON.stringify({ email: email, password: password })
-    });
+    var m = await meta();
+    try {
+      return await api('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email: email, password: password, gotrue_meta_security: m }) });
+    } finally { capReset(); }
   }
 
   async function signIn(email, password) {
-    var d = await api('/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      body: JSON.stringify({ email: email, password: password })
-    });
+    var m = await meta();
+    var d;
+    try {
+      d = await api('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email: email, password: password, gotrue_meta_security: m }) });
+    } finally { capReset(); }
     if (d && d.access_token) saveSession(d.access_token, d.user);
     return d;
   }
 
   async function anonymousLogin() {
-    var d = await api('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {}, gotrue_meta_security: {} }) });
+    var m = await meta();
+    var d;
+    try {
+      d = await api('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {}, gotrue_meta_security: m }) });
+    } finally { capReset(); }
     if (d && d.access_token) saveSession(d.access_token, d.user);
     return d;
   }

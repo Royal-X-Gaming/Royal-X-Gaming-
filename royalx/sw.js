@@ -1,5 +1,5 @@
 // Royal X Gaming - offline support
-const CACHE = 'rx-v1';
+const CACHE = 'rx-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
